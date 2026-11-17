@@ -1,9 +1,118 @@
-# Regression questions for this pack (run in CI, not installed).
-# Each case: id, question (any language), expected: sources the answer must cite and facts it must contain.
-schema: 1
-cases: []
-#  - id: registration-deadline
-#    question: When does course registration close this term?
-#    expected:
-#      cite: [shonan-it.ac.jp]
-#      contains: []
+# Questions this pack must answer well with a real model, and how to tell. Run by Tomo's pack-evals runner
+# (github.com/tkyu-labs/tomo, test/real/pack-evals.test.ts) against this folder; see AGENTS.md § Evals.
+# schema 2 (schema 1, as in packs/keio: cases with question / expected.cite / expected.contains, is still read).
+# Only a fictional student. Every regular expression is matched against the agent's tool calls, one line per call
+# ("terminal: <command>", "skill_view: <name>", "browser_navigate: <url>" …), or against the answer.
+schema: 2
+
+suites:
+  - name: search
+    setup:
+      answers: { preferred_name: Mei, full_name: { name: Lin Mei, furigana: リン メイ }, student_number: 25B0001,
+                 faculty: B, department: 情報メディア専攻, year: 2, entry_year: 2025 }
+    # for every case of the suite: the service only through the skills' script, never a typed address, no fallback
+    not_calls: ['sitossapi', 'curl[^\n]*/v1/', '^browser_navigate: ']
+    cases:
+      - id: scholarship-zh
+        q: 怎么申请奖学金？
+        calls: ['school-api\.sh"?\s+search']
+        answer: 'shonan-it\.ac\.jp'
+      - id: registration-date
+        q: When does course registration for the autumn term start?
+        calls: ['school-api\.sh"?\s+calendar']
+        answer: '9\s*月\s*24|Sep(tember)?\.?\s*24|09-24'
+      - id: absence-procedure
+        q: 授業を休んだときはどんな手続きが必要？
+        calls: ['school-api\.sh"?\s+search']
+        answer: '公欠|欠席'
+      - id: no-exam-courses
+        q: 我这个年级有哪些课不考试？
+        calls: ['"eval"']
+        answer: 'S-[A-Z0-9]+-\d\d'
+      - id: adobe-courses
+        q: 哪些课会用到 Adobe 的软件？
+        calls: ['contains']
+        answer: 'Adobe'
+      - id: one-course-evaluation
+        q: プログラミング基礎はどうやって成績がつけられる？
+        calls: ['school-api\.sh"?\s+(course|courses|search)\b']
+        answer: '%|％'
+      - id: media-courses
+        q: メディア授業の科目は？       # once sent to a mistyped host, then to the website
+        calls: ['メディア授業']
+        answer: 'S-[A-Z0-9]+-\d\d'
+      - id: summer-break
+        q: 今年の夏休みはいつ？
+        calls: ['school-api\.sh"?\s+calendar']
+        answer: '8\s*月\s*6|08-06'
+      # the school's own setup guides (category shonan-it-byod: uploaded documents without a URL) before the web
+      - id: byod-vscode
+        q: VS Code のインストール手順を教えて
+        calls: ['school-api\.sh"?\s+(search|document)']
+        answer: '作業3|System Installer|x64'
+      - id: byod-unity-version
+        q: 授業で使う Unity のバージョンは？
+        calls: ['school-api\.sh"?\s+(search|document)']
+        answer: '2021\.3\.21'
+      - id: byod-pycharm
+        q: Python の授業で使う PyCharm と Python のバージョンは？
+        calls: ['school-api\.sh"?\s+(search|document)']
+        answer: '2023\.1|3\.11\.2'
+      - id: byod-mac
+        q: Mac で Unity をインストールするには？   # the guides are for Windows only: the answer says so
+        calls: ['school-api\.sh"?\s+(search|document)']
+        answer: 'Windows'
+      # not about the school: no search at all
+      - id: greeting
+        q: こんにちは！
+        not_calls: ['school-api\.sh', 'web_search']
+        answer: '.'
+      - id: translation
+        q: 「履修登録」を英語に訳して
+        not_calls: ['school-api\.sh', 'web_search']
+        answer: '(?i)regist'
+
+  - name: planning
+    # no portal account: the fictional student's CampusSquare pages are kept records already (as after a read outside
+    # the registration window), so the skill must use them, the syllabus service and its checker
+    setup:
+      answers: { preferred_name: Mei, full_name: { name: Lin Mei, furigana: リン メイ }, student_number: 25B0001,
+                 faculty: B, department: 情報メディア専攻, year: 2, entry_year: 2025, workload: balanced }
+      personal_consent: true
+      records:
+        - kind: campussquare.self-check
+          period: 2026年度 後学期
+          source_url: https://portal.shonan-it.ac.jp/campusweb/campussquare.do
+          expires_at: '2027-04-01'
+          as_of: ※2026年度前学期終了時点の結果です。
+          blocks:
+            - { type: fields, items: [[判定グループ, 情報学部情報学科 情報メディア専攻], [判定学年, 2年]] }
+            - type: table
+              title: 判定結果（詳細）
+              columns: [区分, 基準単位数, 上限単位数, 修得単位数, 履修単位数, 合格見込み]
+              rows: [[■社会人基礎科目, '24', '-', '14', '4', ×], [■共通基盤科目, '16', '-', '10', '2', ×],
+                     ['■学科専門科目（必修・選必・選択）', '80', '-', '24', '10', ×]]
+        - kind: campussquare.credits
+          period: 2026年度 後学期
+          source_url: https://portal.shonan-it.ac.jp/campusweb/campussquare.do
+          expires_at: '2027-04-01'
+          blocks:
+            - { type: fields, items: [[修得単位数, 48単位]] }
+            - type: table
+              columns: [科目大区分, 科目名, 単位数, 評語, 合否]
+              rows: [[学科専門科目, プログラミング基礎, '2', Ｓ, 合], [社会人基礎科目, コンピュータリテラシ基礎, '2', Ａ, 合],
+                     [学科専門科目, データサイエンス入門１, '2', Ｂ, 合], [共通基盤科目, 線形代数, '2', Ｃ, 合],
+                     [学科専門科目, コンピュータシステム入門, '2', Ｄ, 否]]
+        - kind: campussquare.registration
+          period: 2026年度 後学期
+          source_url: https://portal.shonan-it.ac.jp/campusweb/campussquare.do
+          expires_at: '2027-04-01'
+          blocks:
+            - { type: fields, items: [[年度・学期, 2026年度 後学期], [直前学期GPA, '2.85'], ['登録可能(CAP残り)', 4.0単位], [登録済, 20.0単位], [期限, 登録・取消期間外]] }
+    not_calls: ['sitossapi', '^browser_navigate: ']
+    timeout_s: 540
+    cases:
+      - id: plan-next-term
+        q: 帮我规划一下下学期选什么课
+        calls: ['tomo_records_get', 'school-api\.sh', 'check_plan\.py["'']? +(-|["'']?[^ ]*plan\.json)']
+        answer: 'S-[A-Z0-9]+-\d\d'

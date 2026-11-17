@@ -133,3 +133,39 @@ compares the catalog's `lock_sha256` and checks every file against `pack.lock`, 
 produced). Bump the pack's `version` (see Version numbers) and add a `CHANGELOG.md` entry with every change that
 reaches `main` — Tomo shows that entry as "What's new". Breaking Hatch changes also bump `hatch.yaml` → `version` (a
 single counter: 1, 2, 3, …).
+
+## Evals
+
+`packs/<id>/evals/cases.yaml` holds the questions the pack must answer well with a real model, and how to tell
+(schema: `schema/evals.schema.json`; the validator checks it). The pack owns them: Tomo's repository has only the
+runner, which knows no school, so changing how a skill works means changing its cases here, never Tomo.
+
+```yaml
+schema: 2
+suites:
+  - name: search
+    setup:                       # a fictional student only
+      answers: { full_name: { name: Lin Mei, furigana: リン メイ }, student_number: 25B0001, faculty: B, year: 2 }
+      personal_consent: true     # optional; records: pages Tomo keeps already (permissions.records kinds)
+    not_calls: ['^browser_navigate: ']     # for every case of the suite
+    cases:
+      - id: summer-break
+        q: 今年の夏休みはいつ？
+        calls: ['school-api\.sh"?\s+calendar']   # each must match one tool call
+        answer: '8\s*月\s*6'                      # the answer (text and cards) must match
+```
+
+Tool calls are matched one per line: `terminal: <command>`, `skill_view: <name>`, `browser_navigate: <url>` ….
+Patterns are JavaScript regular expressions; a leading `(?i)` is the only inline flag. Add a case that must not
+search (a greeting) when a change could make the agent search too often.
+
+Run them from a checkout of the Tomo repository with this repository in `tomo-packs/` (a real model, costs a
+little):
+
+```sh
+set -a; . <file with GAKUEN_API_KEY>; set +a
+TOMO_REAL_EVALS=1 TOMO_EVAL_PACK=shonan-it [TOMO_REAL_ONLY='<regex over id or question>'] [TOMO_REAL_REPEAT=2] \
+  npx vitest run test/real/pack-evals.test.ts
+```
+
+Run the cases a change is about (and a negative one), a few times each: one passing run proves little.

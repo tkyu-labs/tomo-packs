@@ -30,6 +30,7 @@ LOCK_EXCLUDE = {"pack.lock"}
 LOCK_EXCLUDE_DIRS = {"data/build", "__pycache__", ".venv"}
 TEXT_SUFFIXES = {".md", ".yaml", ".yml", ".json", ".py", ".txt", ".toml", ".js", ".ts", ".sh"}
 
+FICTIONAL_NUMBER = re.compile(r"(?<![0-9A-Za-z])[0-9]{2}[AB]0001(?![0-9A-Za-z])")
 SECRET_PATTERNS = {
     "private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     "API key": re.compile(r"\b(sk|gk|rk)-[A-Za-z0-9_-]{16,}"),
@@ -183,6 +184,49 @@ def check_shared_scripts(pack_dir: Path, rep: Report) -> None:
             rep.error(f"packs/{pack_dir.name}", f"scripts/{name} differs between skills ({', '.join(c.parts[-3] for c in copies)}); keep one version and copy it")
 
 
+def check_evals(pack_dir: Path, manifest: dict, hatch: dict | None, rep: Report) -> None:
+    """evals/cases.yaml: the schema; every pattern a regular expression the runner can use (a leading (?i) is the only
+    inline flag: the runner is JavaScript); ids unique; setup answers name Hatch questions, records name the pack's
+    record kinds."""
+    path = pack_dir / "evals" / "cases.yaml"
+    if not path.exists():
+        return
+    where = str(path.relative_to(ROOT))
+    data = load_yaml(path, rep)
+    if data is None:
+        return
+    before = len(rep.errors)
+    schema_check(data, "evals.schema.json", where, rep)
+    if len(rep.errors) > before or data.get("schema") != 2:
+        return
+    questions = {q.get("id") for q in (hatch or {}).get("questions") or []}
+    kinds = {k.get("id") for k in (manifest.get("permissions") or {}).get("records") or []}
+    ids: list[str] = []
+    for suite in data["suites"]:
+        setup = suite.get("setup") or {}
+        for key in setup.get("answers") or {}:
+            if questions and key not in questions:
+                rep.error(where, f"suite {suite['name']}: answer '{key}' is not a Hatch question")
+        for r in setup.get("records") or []:
+            if r.get("kind") not in kinds:
+                rep.error(where, f"suite {suite['name']}: record kind '{r.get('kind')}' is not in permissions.records")
+        patterns = list(suite.get("not_calls") or [])
+        for case in suite["cases"]:
+            ids.append(case["id"])
+            patterns += list(case.get("calls") or []) + list(case.get("not_calls") or []) + [case["answer"]]
+        for pat in patterns:
+            body = pat[4:] if pat.startswith("(?i)") else pat
+            try:
+                re.compile(body)
+            except re.error as e:
+                rep.error(where, f"suite {suite['name']}: '{pat}' is not a regular expression ({e})")
+                continue
+            if re.search(r"\(\?[aiLmsux-]", body) or "(?P<" in body:
+                rep.error(where, f"suite {suite['name']}: '{pat}' uses Python-only syntax (only a leading (?i) works)")
+    for dup in sorted({i for i in ids if ids.count(i) > 1}):
+        rep.error(where, f"case id '{dup}' is used twice")
+
+
 def check_mcp(pack_dir: Path, manifest: dict, rep: Report) -> None:
     for name in (manifest.get("mcp") or {}):
         if not (pack_dir / "mcp" / name).is_dir():
@@ -269,7 +313,8 @@ def secret_scan(pack_dir: Path, rep: Report) -> None:
         rel = path.relative_to(ROOT)
         for lineno, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             for label, pat in SECRET_PATTERNS.items():
-                if pat.search(line):
+                # the fictional student of tests and evals: entry year, faculty, 0001 (23B0001, 25B0001)
+                if pat.search(FICTIONAL_NUMBER.sub("", line)):
                     rep.error(f"{rel}:{lineno}", f"looks like a {label}; packs must never contain real personal data or secrets")
 
 
@@ -327,6 +372,7 @@ def main() -> int:
         check_skills(pack_dir, manifest, rep)
         check_skill_hosts(pack_dir, manifest, rep)
         check_shared_scripts(pack_dir, rep)
+        check_evals(pack_dir, manifest, hatch if hatch_path.exists() else None, rep)
         check_mcp(pack_dir, manifest, rep)
         secret_scan(pack_dir, rep)
         check_readme_row(pack_dir.name, str(manifest.get("version")), rep)

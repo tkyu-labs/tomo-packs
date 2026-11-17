@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tkyu-labs/tomo-packs/schema/evals.schema.json",
+  "title": "Pack evals (evals/cases.yaml)",
+  "description": "Questions a pack must answer well with a real model, and how to tell. Schema 2 is run by Tomo's pack-evals runner; schema 1 (cases with question / expected) is the older form, kept for packs that use it.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "cases"],
+      "properties": {
+        "schema": { "const": 1 },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "question"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "question": { "type": "string", "minLength": 1 },
+              "expected": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "cite": { "type": "array", "items": { "type": "string" } },
+                  "contains": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "suites"],
+      "properties": {
+        "schema": { "const": 2 },
+        "suites": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "cases"],
+            "properties": {
+              "name": { "$ref": "#/$defs/id" },
+              "setup": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "A fictional student: first-run answers (keys = Hatch question ids), the one personal-data consent, records Tomo keeps already (permissions.records kinds).",
+                "properties": {
+                  "answers": { "type": "object" },
+                  "personal_consent": { "type": "boolean" },
+                  "records": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["kind", "period", "source_url", "expires_at", "blocks"],
+                      "properties": {
+                        "kind": { "type": "string" }, "period": { "type": "string" }, "source_url": { "type": "string" },
+                        "expires_at": { "type": "string" }, "as_of": { "type": "string" }, "blocks": { "type": "array", "minItems": 1 }
+                      }
+                    }
+                  }
+                }
+              },
+              "not_calls": { "$ref": "#/$defs/patterns", "description": "Must match no tool call in any case of the suite." },
+              "timeout_s": { "type": "integer", "minimum": 30, "maximum": 1800 },
+              "cases": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "q", "answer"],
+                  "properties": {
+                    "id": { "$ref": "#/$defs/id" },
+                    "q": { "type": "string", "minLength": 1 },
+                    "calls": { "$ref": "#/$defs/patterns", "description": "Each must match at least one tool call." },
+                    "not_calls": { "$ref": "#/$defs/patterns", "description": "Must match no tool call (adds to the suite's)." },
+                    "answer": { "type": "string", "minLength": 1, "description": "A regular expression the answer (text and cards) must match." }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$" },
+    "patterns": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+  }
+}
