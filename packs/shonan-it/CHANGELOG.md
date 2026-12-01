@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+- EN: A school PDF you ask Tomo to keep is saved in Tomo's own folder and shown under the answer, ready to open or save (with Tomo 0.4.0 or later).
+- ZH: 你让 Tomo 保留的学校 PDF 会存在 Tomo 自己的文件夹里，并显示在回答下方，可以直接打开或另存（需要 Tomo 0.4.0 或以上）。
+- JA: 保存を頼んだ大学の PDF は Tomo のフォルダーに保存され、回答の下に表示されます。そこから開いたり保存したりできます（Tomo 0.4.0 以降）。
+
 ## 0.2.2
 
 - EN: Questions about setting up your PC and the software for classes (BYOD) first use the guides the school provides.

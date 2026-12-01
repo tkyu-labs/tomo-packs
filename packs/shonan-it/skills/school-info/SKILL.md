@@ -1,7 +1,7 @@
 ---
 name: school-info
 description: Find school information (calendar, holidays, exams, procedures, notices) on the official Shonan Institute of Technology website, and the school's own guides for classes (PC and software setup, BYOD) and other material teachers uploaded. Use it before a general web search.
-version: 0.2.2
+version: 0.2.3
 author: TK (TkYu), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -138,13 +138,14 @@ What the script prints, and what to do:
 
 ## Procedure
 
-Folders (terminal): Tomo sets `TOMO_DOWNLOADS` (scratch) and `TOMO_DOCUMENTS` (Documents/Tomo). Older Tomo versions
-do not, so every command below starts with the same two lines, which fall back to a temporary folder and
-`~/Documents/Tomo`:
+Folders (terminal): Tomo sets `TOMO_DOWNLOADS` (scratch) and, from Tomo 0.4.0, `TOMO_WORKSHOP` (its workshop, where
+files kept for the student go; Tomo shows each new file there as a card under the answer). Older Tomo versions set
+`TOMO_DOCUMENTS` (Documents/Tomo) or neither, so every command below starts with the same two lines, which fall back
+to `TOMO_DOCUMENTS`, a temporary folder and `~/Documents/Tomo`:
 
 ```bash
 DL="${TOMO_DOWNLOADS:-${TMPDIR:-${TEMP:-/tmp}}/tomo-downloads}"
-KEEP="${TOMO_DOCUMENTS:-$HOME/Documents/Tomo}/shonan-it"
+KEEP="${TOMO_WORKSHOP:-${TOMO_DOCUMENTS:-$HOME/Documents/Tomo}}/shonan-it"
 ```
 
 1. **Rewrite the question** into one or two Japanese searches (Rules 2, 3). Done when you have the Japanese terms.
@@ -171,12 +172,13 @@ KEEP="${TOMO_DOCUMENTS:-$HOME/Documents/Tomo}/shonan-it"
 
    ```bash
    DL="${TOMO_DOWNLOADS:-${TMPDIR:-${TEMP:-/tmp}}/tomo-downloads}"
-   KEEP="${TOMO_DOCUMENTS:-$HOME/Documents/Tomo}/shonan-it"
+   KEEP="${TOMO_WORKSHOP:-${TOMO_DOCUMENTS:-$HOME/Documents/Tomo}}/shonan-it"
    mkdir -p "$KEEP" && cp "$DL/schedule2026_AB.pdf" "$KEEP/R8学年暦_学部.pdf" && echo "$KEEP/R8学年暦_学部.pdf"
    ```
 
-   Name it so the student recognises it and say where it is ("Documents › Tomo › shonan-it"). Never ask twice in a
-   chat for the same file, and never for HTML pages.
+   Name it so the student recognises it. With `TOMO_WORKSHOP` set, Tomo shows the kept file as a card under your
+   answer (the student opens or saves it from there): just say it is kept. Otherwise say where it is
+   ("Documents › Tomo › shonan-it"). Never ask twice in a chat for the same file, and never for HTML pages.
 
 ## Japanese terms
 
