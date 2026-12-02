@@ -171,14 +171,15 @@ KEEP="${TOMO_WORKSHOP:-${TOMO_DOCUMENTS:-$HOME/Documents/Tomo}}/shonan-it"
    choices whether to keep it for next time. If yes:
 
    ```bash
-   DL="${TOMO_DOWNLOADS:-${TMPDIR:-${TEMP:-/tmp}}/tomo-downloads}"
-   KEEP="${TOMO_WORKSHOP:-${TOMO_DOCUMENTS:-$HOME/Documents/Tomo}}/shonan-it"
-   mkdir -p "$KEEP" && cp "$DL/schedule2026_AB.pdf" "$KEEP/R8学年暦_学部.pdf" && echo "$KEEP/R8学年暦_学部.pdf"
+   DL="${TOMO_DOWNLOADS:-${TMPDIR:-${TEMP:-/tmp}}/tomo-downloads}"; KEEP="${TOMO_WORKSHOP:-${TOMO_DOCUMENTS:-$HOME/Documents/Tomo}}/shonan-it"; mkdir -p "$KEEP" && cp "$DL/schedule2026_AB.pdf" "$KEEP/R8学年暦_学部.pdf" && ls -l "$KEEP/R8学年暦_学部.pdf"
    ```
 
    Name it so the student recognises it. With `TOMO_WORKSHOP` set, Tomo shows the kept file as a card under your
    answer (the student opens or saves it from there): just say it is kept. Otherwise say where it is
    ("Documents › Tomo › shonan-it"). Never ask twice in a chat for the same file, and never for HTML pages.
+   When the student asks you to save or keep a school file ("save the calendar PDF"), do not ask: download it
+   into `$DL` as in step 4, then run the command above (one line; keep the `;` after each variable, or the
+   variables are empty) — never save into the current folder — so step 3 finds it next time.
 
 ## Japanese terms
 

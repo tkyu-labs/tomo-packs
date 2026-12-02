@@ -62,6 +62,12 @@ suites:
         q: Mac で Unity をインストールするには？   # the guides are for Windows only: the answer says so
         calls: ['school-api\.sh"?\s+(search|document)']
         answer: 'Windows'
+      # "save it": into the kept folder (found again next time), no question, no inline code (that asks the student)
+      - id: keep-calendar
+        q: 帮我把这学年的学年历 PDF 保存下来
+        calls: ['^terminal: .*KEEP="[^"]*"\s*(;|&&|\n).*\$KEEP/']   # set as its own statement, then used
+        not_calls: ['^clarify: ', '(python3?|bash)\s+-c\b', '(python3?|bash)\s+<<']
+        answer: '.'
       # not about the school: no search at all
       - id: greeting
         q: こんにちは！
